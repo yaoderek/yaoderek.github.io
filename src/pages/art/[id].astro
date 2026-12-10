@@ -3,17 +3,19 @@ import { getCollection } from 'astro:content';
 import { getImage, Image } from 'astro:assets';
 import OsPage from '../../layouts/OsPage.astro';
 import { formatDate } from '../../lib/os/format';
+import { neighbours } from '../../lib/photo-pages';
 import { absolute, personRef } from '../../lib/seo';
 
 export async function getStaticPaths() {
   const art = await getCollection('art');
+  const ids = art.map((entry) => entry.data.id);
   return art.map((entry) => ({
     params: { id: entry.data.id },
-    props: { entry },
+    props: { entry, ...neighbours(ids, entry.data.id) },
   }));
 }
 
-const { entry } = Astro.props;
+const { entry, prev, next } = Astro.props;
 const { data } = entry;
 
 const optimized = await getImage({ src: data.image, width: 1200, format: 'webp' });
@@ -42,12 +44,17 @@ const jsonLd = {
   <article>
     <p><a href={`${base}/art`}>← art</a></p>
     <h1>{data.title}</h1>
-    <Image src={data.image} alt={data.title} width={1200} />
+    <Image src={data.image} alt={`${data.title}, ${data.medium} by Derek Yao`} width={1200} />
     <dl>
       <dt>Medium</dt>
       <dd>{data.medium}</dd>
       <dt>Created</dt>
       <dd><time datetime={dateIso}>{formatDate(dateIso)}</time></dd>
     </dl>
+    <nav aria-label="More art">
+      {prev && <a href={`${base}/art/${prev}`} rel="prev">← previous piece</a>}
+      {prev && next && ' · '}
+      {next && <a href={`${base}/art/${next}`} rel="next">next piece →</a>}
+    </nav>
   </article>
 </OsPage>

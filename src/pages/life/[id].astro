@@ -3,37 +3,73 @@ import { getCollection } from 'astro:content';
 import { getImage, Image } from 'astro:assets';
 import OsPage from '../../layouts/OsPage.astro';
 import { formatDate } from '../../lib/os/format';
+import { neighbours, photoText } from '../../lib/photo-pages';
+import { absolute, personRef } from '../../lib/seo';
 
 export async function getStaticPaths() {
-  const life = await getCollection('life');
+  // Oldest first, the order the Photos app and the /life page show them in.
+  const life = (await getCollection('life')).sort(
+    (a, b) => a.data.created.getTime() - b.data.created.getTime()
+  );
+  const ids = life.map((entry) => entry.data.id);
   return life.map((entry) => ({
     params: { id: entry.data.id },
-    props: { entry },
+    props: { entry, ...neighbours(ids, entry.data.id) },
   }));
 }
 
-const { entry } = Astro.props;
+const { entry, prev, next } = Astro.props;
 const { data } = entry;
 
 const optimized = await getImage({ src: data.image, width: 1200, format: 'webp' });
 const ogImage = optimized.src;
 const dateIso = data.created.toISOString().slice(0, 10);
 const base = import.meta.env.BASE_URL.replace(/\/+$/, '');
+const { name, alt, caption } = photoText({ ...data, created: dateIso });
+
+// The picture itself, so an image search knows what it shows, where, and
+// whose site it's from.
+const jsonLd = {
+  '@type': 'ImageObject',
+  name,
+  caption,
+  contentUrl: absolute(ogImage, Astro.site),
+  url: absolute(Astro.url.pathname, Astro.site),
+  dateCreated: dateIso,
+  ...(data.place ? { contentLocation: { '@type': 'Place', name: data.place.name } } : {}),
+  isPartOf: { '@type': 'CollectionPage', url: absolute(`${base}/life/`, Astro.site) },
+  author: personRef(Astro.site),
+};
 ---
 
 <OsPage
   initialPath={`/life/${data.id}`}
-  title={`${data.title} — Derek Yao`}
-  description={`${data.title} — a photo from Derek Yao's life.`}
+  title={`${name} — Derek Yao`}
+  description={`${caption} A photo from Derek Yao's life.`}
   ogImage={ogImage}
+  jsonLd={jsonLd}
 >
   <article>
     <p><a href={`${base}/life`}>← life</a></p>
     <h1>{data.title}</h1>
-    <Image src={data.image} alt={data.title} width={1200} />
+    <figure>
+      <Image src={data.image} alt={alt} width={1200} />
+      <figcaption>{caption}</figcaption>
+    </figure>
     <dl>
+      {data.place && (
+        <>
+          <dt>Place</dt>
+          <dd>{data.place.name}</dd>
+        </>
+      )}
       <dt>Taken</dt>
       <dd><time datetime={dateIso}>{formatDate(dateIso)}</time></dd>
     </dl>
+    <nav aria-label="More photos">
+      {prev && <a href={`${base}/life/${prev}`} rel="prev">← previous photo</a>}
+      {prev && next && ' · '}
+      {next && <a href={`${base}/life/${next}`} rel="next">next photo →</a>}
+    </nav>
   </article>
 </OsPage>

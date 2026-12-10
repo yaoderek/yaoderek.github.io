@@ -10,7 +10,7 @@ export const PERSON = {
   alternateName: 'yaoderek',
   jobTitle: 'Software Engineer',
   summary:
-    'Derek Yao is a University of Washington student in computer science and art, an incoming software engineering intern at Stripe (previously at Contour), a researcher building AI research agents with the UW Denolle and GAIA labs, and the maker of Little City (littlecity.io), a peaceful, hand-drawn city builder you play in your browser.',
+    'Derek Yao is a University of Washington student in computer science and art, an incoming software engineering intern at Stripe, incoming at Pace (previously at Contour), a researcher building AI research agents with the UW Denolle and GAIA labs, and the maker of Little City (littlecity.io), a peaceful, hand-drawn city builder you play in your browser.',
   email: 'yaoderek06@gmail.com',
   sameAs: ['https://github.com/yaoderek', 'https://www.linkedin.com/in/yaoderek'],
   knowsAbout: [
